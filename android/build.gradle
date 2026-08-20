@@ -1,6 +1,5 @@
 group 'id.kakzaki.blue_thermal_printer'
 
-
 buildscript {
     repositories {
         google()
@@ -8,7 +7,7 @@ buildscript {
     }
 
     dependencies {
-        classpath 'com.android.tools.build:gradle:3.5.4'
+        classpath 'com.android.tools.build:gradle:8.7.3'
     }
 }
 
@@ -22,10 +21,11 @@ rootProject.allprojects {
 apply plugin: 'com.android.library'
 
 android {
-    compileSdkVersion 31
+    namespace 'id.kakzaki.blue_thermal_printer'
+    compileSdkVersion 36
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
     }
     defaultConfig {
         minSdkVersion 18
@@ -35,9 +35,9 @@ android {
         disable 'InvalidPackage'
     }
 }
+
 dependencies {
-    implementation 'androidx.appcompat:appcompat:1.4.2'
-    implementation 'com.google.zxing:core:3.3.3'
-    implementation 'com.android.support:multidex:1.0.3'
-    implementation 'com.journeyapps:zxing-android-embedded:3.6.0@aar'
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'com.google.zxing:core:3.5.3'
+    implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
 }
