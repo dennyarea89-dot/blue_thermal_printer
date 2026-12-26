@@ -58,7 +58,7 @@ public class BlueThermalPrinterPlugin implements FlutterPlugin, ActivityAware,Me
 
   private static final String TAG = "BThermalPrinterPlugin";
   private static final String NAMESPACE = "blue_thermal_printer";
-  private static final int REQUEST_COARSE_LOCATION_PERMISSIONS = 1451;
+  private static final int REQUEST_BLUETOOTH_PERMISSIONS = 1451;
   private static final UUID MY_UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
   private static ConnectedThread THREAD = null;
   private BluetoothAdapter mBluetoothAdapter;
@@ -230,34 +230,21 @@ public class BlueThermalPrinterPlugin implements FlutterPlugin, ActivityAware,Me
 
           if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
 
+            // Android 12+: cukup izin Bluetooth, tanpa izin lokasi.
             if (ContextCompat.checkSelfPermission(activity,
                     Manifest.permission.BLUETOOTH_SCAN) != PackageManager.PERMISSION_GRANTED ||
                     ContextCompat.checkSelfPermission(activity,
-                            Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED ||
-                    ContextCompat.checkSelfPermission(activity,
-                            Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                            Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
 
-              ActivityCompat.requestPermissions(activity,new String[]{
+              pendingResult = result;
+              ActivityCompat.requestPermissions(activity, new String[]{
                       Manifest.permission.BLUETOOTH_SCAN,
                       Manifest.permission.BLUETOOTH_CONNECT,
-                      Manifest.permission.ACCESS_FINE_LOCATION,
-              }, 1);
-
-              pendingResult = result;
-              break;
-            }
-          } else {
-            if (ContextCompat.checkSelfPermission(activity,
-                    Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED||ContextCompat.checkSelfPermission(activity,
-                    Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-
-              ActivityCompat.requestPermissions(activity,
-                      new String[] { Manifest.permission.ACCESS_COARSE_LOCATION,Manifest.permission.ACCESS_FINE_LOCATION }, REQUEST_COARSE_LOCATION_PERMISSIONS);
-
-              pendingResult = result;
+              }, REQUEST_BLUETOOTH_PERMISSIONS);
               break;
             }
           }
+          // Android 11 ke bawah: daftar perangkat yang sudah dipasangkan tidak butuh izin lokasi.
           getBondedDevices(result);
 
         } catch (Exception ex) {
@@ -408,12 +395,19 @@ public class BlueThermalPrinterPlugin implements FlutterPlugin, ActivityAware,Me
   @Override
   public boolean onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
 
-    if (requestCode == REQUEST_COARSE_LOCATION_PERMISSIONS) {
-      if (grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-        getBondedDevices(pendingResult);
+    if (requestCode == REQUEST_BLUETOOTH_PERMISSIONS) {
+      final Result result = pendingResult;
+      pendingResult = null;
+      if (result == null) return true;
+
+      boolean granted = grantResults.length > 0;
+      for (int g : grantResults) {
+        if (g != PackageManager.PERMISSION_GRANTED) granted = false;
+      }
+      if (granted) {
+        getBondedDevices(result);
       } else {
-        pendingResult.error("no_permissions", "this plugin requires location permissions for scanning", null);
-        pendingResult = null;
+        result.error("no_permissions", "this plugin requires bluetooth permissions", null);
       }
       return true;
     }
